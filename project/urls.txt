@@ -1,0 +1,13 @@
+# Medium Article URLs for Scraping
+# One URL per line - Lines starting with # are ignored
+
+https://medium.com/@TechExplorer/10-python-libraries-every-developer-should-know-in-2024-a1b2c3d4e5f6
+https://medium.com/towards-data-science/machine-learning-fundamentals-explained-simply-g7h8i9j0k1l2
+https://medium.com/@DataScientist101/web-scraping-with-python-beautifulsoup-tutorial-m3n4o5p6q7r8
+https://medium.com/better-programming/fastapi-vs-flask-which-one-should-you-choose-s9t0u1v2w3x4
+https://medium.com/@AIEnthusiast/understanding-neural-networks-for-beginners-y5z6a7b8c9d0
+https://medium.com/towards-data-science/data-visualization-with-matplotlib-and-seaborn-e1f2g3h4i5j6
+https://medium.com/@PythonGuru/pandas-dataframe-operations-complete-guide-k7l8m9n0o1p2
+https://medium.com/analytics-vidhya/natural-language-processing-nlp-basics-q3r4s5t6u7v8
+https://medium.com/@WebDevPro/building-restful-apis-with-python-w9x0y1z2a3b4
+https://medium.com/hackernoon/introduction-to-docker-containers-for-developers-c5d6e7f8g9h0

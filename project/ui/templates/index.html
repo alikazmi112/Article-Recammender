@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Article Recommender</title>
+    <link rel="icon" href="data:,">
+    <!-- Tailwind CSS - CDN is fine for development/demo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #10b981;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Header -->
+    <nav class="bg-white shadow">
+        <div class="max-w-5xl mx-auto px-4 py-4">
+            <h1 class="text-xl font-bold text-gray-800">📚 Article Recommender</h1>
+        </div>
+    </nav>
+    
+    <!-- Main -->
+    <main class="max-w-5xl mx-auto px-4 py-8">
+        
+        <!-- Search Box -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold mb-4">Find Similar Articles</h2>
+            <p class="text-gray-600 mb-4">Enter keywords or topic to search</p>
+            
+            <form id="searchForm">
+                <textarea 
+                    id="query" 
+                    rows="2"
+                    class="w-full border rounded-lg px-4 py-3 mb-4 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                    placeholder="e.g., machine learning python tutorial..."
+                    required
+                ></textarea>
+                
+                <div class="flex items-center gap-4">
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-full font-medium flex items-center gap-2">
+                        <span>Search</span>
+                        <div id="spinner" class="spinner"></div>
+                    </button>
+                    
+                    <select id="topK" class="border rounded px-3 py-2">
+                        <option value="5">5 results</option>
+                        <option value="10" selected>10 results</option>
+                        <option value="20">20 results</option>
+                    </select>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Error Message -->
+        <div id="error" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6"></div>
+        
+        <!-- Results -->
+        <div id="results" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">Results <span id="count" class="text-gray-500 font-normal"></span></h3>
+                <button id="clearBtn" class="text-gray-500 hover:text-gray-700 text-sm">Clear</button>
+            </div>
+            <div id="cards" class="grid gap-4 md:grid-cols-2"></div>
+        </div>
+        
+        <!-- Empty State -->
+        <div id="empty" class="text-center py-12 text-gray-500">
+            <p class="text-5xl mb-4">🔍</p>
+            <p>Enter a search query to find similar articles</p>
+            <p class="text-sm mt-2">{{ stats.count }} articles indexed</p>
+        </div>
+        
+    </main>
+    
+    <script>
+        // Elements
+        const form = document.getElementById('searchForm');
+        const query = document.getElementById('query');
+        const topK = document.getElementById('topK');
+        const spinner = document.getElementById('spinner');
+        const error = document.getElementById('error');
+        const results = document.getElementById('results');
+        const cards = document.getElementById('cards');
+        const count = document.getElementById('count');
+        const empty = document.getElementById('empty');
+        const clearBtn = document.getElementById('clearBtn');
+        
+        // Search handler
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!query.value.trim()) return;
+            
+            // Show loading
+            spinner.style.display = 'block';
+            error.classList.add('hidden');
+            
+            try {
+                const res = await fetch('/api/recommend', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        query: query.value,
+                        top_k: parseInt(topK.value)
+                    })
+                });
+                
+                if (!res.ok) throw new Error('Search failed');
+                
+                const data = await res.json();
+                showResults(data.recommendations);
+                
+            } catch (err) {
+                error.textContent = err.message;
+                error.classList.remove('hidden');
+            } finally {
+                spinner.style.display = 'none';
+            }
+        });
+        
+        // Show results
+        function showResults(items) {
+            if (items.length === 0) {
+                cards.innerHTML = '<p class="col-span-2 text-center text-gray-500 py-8">No matches found</p>';
+            } else {
+                cards.innerHTML = items.map((item, i) => `
+                    <div class="bg-white rounded-lg shadow p-5 hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start mb-2">
+                            <span class="bg-green-600 text-white text-sm font-bold w-7 h-7 rounded-full flex items-center justify-center">${i + 1}</span>
+                            <span class="text-green-600 font-bold">${Math.round(item.similarity * 100)}%</span>
+                        </div>
+                        <h4 class="font-semibold text-gray-900 mb-2 line-clamp-2">
+                            <a href="${item.url}" target="_blank" class="hover:text-green-600">${item.title || 'Untitled'}</a>
+                        </h4>
+                        <div class="text-sm text-gray-500 mb-3">
+                            ${item.author ? `<span>👤 ${item.author}</span>` : ''}
+                            ${item.reading_time ? `<span class="ml-2">⏱️ ${item.reading_time} min</span>` : ''}
+                            ${item.claps ? `<span class="ml-2">👏 ${item.claps}</span>` : ''}
+                        </div>
+                        ${item.keywords && item.keywords.length > 0 ? `
+                            <div class="flex flex-wrap gap-1">
+                                ${item.keywords.filter(k => k).slice(0, 4).map(k => `
+                                    <span class="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded">${k}</span>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        <a href="${item.url}" target="_blank" class="inline-block mt-3 text-sm text-green-600 hover:text-green-700">
+                            Read article →
+                        </a>
+                    </div>
+                `).join('');
+            }
+            
+            count.textContent = `— ${items.length} found`;
+            results.classList.remove('hidden');
+            empty.classList.add('hidden');
+        }
+        
+        // Clear results
+        clearBtn.addEventListener('click', () => {
+            results.classList.add('hidden');
+            empty.classList.remove('hidden');
+            query.value = '';
+            cards.innerHTML = '';
+        });
+    </script>
+</body>
+</html>
